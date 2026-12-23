@@ -4,6 +4,7 @@
 
 - 15×15 棋盤，先連成五子（含超過五子）獲勝，沒有禁手
 - 可選黑子先手或白子後手，支援悔棋、自動存檔與各難度戰績
+- 3D 狐狸對手會依棋局變換表情、說垃圾話（可關閉），台詞在 `js/taunts.js`
 - 支援滑鼠、觸控與鍵盤（方向鍵移動，Enter 落子）
 
 ## 本機執行
@@ -27,4 +28,6 @@ Settings → Pages → Deploy from a branch，選擇 `main` 與 `/ (root)`。
 | --- | --- |
 | `js/ai.js` | 電腦棋力與難度參數（`LEVELS`） |
 | `js/main.js` | 棋局流程、3D 場景與操作 |
+| `js/rival.js` | 3D 狐狸頭像、表情與說話 |
+| `js/taunts.js` | 垃圾話台詞 |
 | `vendor/three.bundle.js` | [Three.js](https://threejs.org)（MIT 授權） |

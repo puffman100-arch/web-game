@@ -331,7 +331,18 @@
     return null;
   }
 
-  const api = { N, CELLS, BLACK, WHITE, LEVELS, chooseMove, winningLine };
+  // 某方目前的威脅：fives 下一手成五的點數，opens 下一手成活四／雙四的點數
+  function threats(cells, p) {
+    const s = new State(cells), r = { fives: 0, opens: 0 };
+    for (let c = 0; c < CELLS; c++) {
+      if (s.b[c]) continue;
+      const l = LEVEL[s.combo(c, p)];
+      if (l === 5) r.fives++; else if (l === 4) r.opens++;
+    }
+    return r;
+  }
+
+  const api = { N, CELLS, BLACK, WHITE, LEVELS, chooseMove, winningLine, threats };
   root.GomokuAI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) {

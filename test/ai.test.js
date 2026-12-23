@@ -1,6 +1,6 @@
 // 執行：node --test test/
 const test = require('node:test'), assert = require('node:assert');
-const { N, CELLS, LEVELS, chooseMove, winningLine } = require('../js/ai.js');
+const { N, CELLS, LEVELS, chooseMove, winningLine, threats } = require('../js/ai.js');
 const at = (x, y) => y * N + x;
 const board = (black, white) => {
   const b = Array(CELLS).fill(0);
@@ -36,4 +36,10 @@ test('滿盤前最後一格也能下，且不更動輸入', () => {
   const copy = b.slice();
   for (const lv of [1, 5, 10]) assert.equal(chooseMove(b, 1, lv, 0.1), 100);
   assert.deepEqual(b, copy);
+});
+test('威脅判斷：活三、衝四、活四', () => {
+  assert.deepEqual(threats(board([[7, 7]], []), 1), { fives: 0, opens: 0 });
+  assert.ok(threats(board([[6, 7], [7, 7], [8, 7]], []), 1).opens > 0);
+  assert.equal(threats(board([[5, 7], [6, 7], [7, 7], [8, 7]], [[4, 7]]), 1).fives, 1);
+  assert.equal(threats(board([[5, 7], [6, 7], [7, 7], [8, 7]], []), 1).fives, 2);
 });

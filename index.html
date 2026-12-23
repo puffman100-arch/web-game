@@ -12,6 +12,10 @@
 <body>
 <main id="stage">
   <canvas id="view" tabindex="0" aria-label="五子棋棋盤。用方向鍵移動游標，按 Enter 落子。"></canvas>
+  <div id="rival">
+    <button id="poke" type="button" aria-label="戳一下對手"><canvas id="face"></canvas></button>
+    <p id="bubble"></p>
+  </div>
   <p id="fallback" hidden>這個瀏覽器無法啟用 WebGL，所以顯示不出 3D 棋盤。請開啟硬體加速，或換一個瀏覽器再試。</p>
   <button id="camera" type="button">俯視</button>
 </main>
@@ -34,10 +38,14 @@
   </div>
   <label class="check"><input id="confirm" type="checkbox"> 點兩次才落子</label>
   <label class="check"><input id="sound" type="checkbox"> 音效</label>
+  <label class="check"><input id="taunt" type="checkbox"> 垃圾話</label>
+  <label class="check"><input id="voice" type="checkbox"> 語音唸出</label>
   <p id="help">先連成五子的人獲勝，超過五子也算，沒有禁手。拖曳可旋轉棋盤，滾輪或雙指可縮放。</p>
 </aside>
 <script src="vendor/three.bundle.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/taunts.js"></script>
+<script src="js/rival.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

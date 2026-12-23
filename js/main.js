@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { N, CELLS, LEVELS, chooseMove, winningLine } = window.GomokuAI;
+  const { N, CELLS, LEVELS, chooseMove, winningLine, threats } = window.GomokuAI;
   const $ = (id) => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -13,6 +13,8 @@
     side: saved.side === 2 ? 2 : 1,
     confirm: typeof saved.confirm === 'boolean' ? saved.confirm : matchMedia('(pointer: coarse)').matches,
     sound: saved.sound !== false,
+    taunt: saved.taunt !== false,
+    voice: saved.voice !== false,
     record: saved.record && typeof saved.record === 'object' ? saved.record : {},
   };
   const save = () => {
@@ -53,7 +55,7 @@
 
   function place(c) {
     if (over || cells[c]) return;
-    const p = turn();
+    const p = turn(), before = threats(cells, 3 - p);
     cells[c] = p;
     moves.push(c);
     cursor = -1;
@@ -69,7 +71,39 @@
     view.mark(c);
     save();
     refresh();
+    if (over) finish(line ? p : 0); else comment(p, before);
     if (!over && turn() !== human) think();
+  }
+
+  // ---- 狐狸對手的反應 ----
+  let idle = 0, lostInRow = 0;
+  const greeting = () => (cfg.level <= 2 ? 'greetLow' : cfg.level >= 9 ? 'greetHigh' : 'greet');
+  function comment(p, before) {
+    const mine = threats(cells, 3 - human), yours = threats(cells, human);
+    if (p === human) {
+      if (mine.fives) return; // 電腦馬上要贏了，留到終局再說
+      if (yours.fives > 1) rival.react('doomed');
+      else if (yours.fives) rival.react('fourByHuman', true);
+      else if (yours.opens && !before.opens) rival.react('worried', true);
+      return;
+    }
+    if (yours.fives) rival.react('worried', true);
+    else if (mine.fives > 1) rival.react('winning');
+    else if (mine.fives) rival.react('check');
+    else if (before.fives || (before.opens && !yours.opens)) rival.react('block');
+    else if (mine.opens) rival.react('pressure');
+    else if (Math.random() < 0.4) rival.react('chat', true);
+    waitForHuman();
+  }
+  function waitForHuman() {
+    clearTimeout(idle);
+    idle = setTimeout(() => { if (!over && !thinking && !document.hidden) rival.react('idle', true); }, 25000);
+  }
+  function finish(winner) {
+    clearTimeout(idle);
+    if (winner === human) { lostInRow = 0; rival.base('angry'); rival.react(minLevel >= 9 ? 'loseHigh' : 'lose'); }
+    else if (winner) { rival.base('smug'); rival.react(++lostInRow > 1 ? 'winAgain' : 'win'); }
+    else { rival.base('bored'); rival.react('draw'); }
   }
 
   function newGame() {
@@ -79,6 +113,9 @@
     view.rebuild();
     save();
     refresh();
+    rival.base('calm');
+    rival.react(greeting());
+    waitForHuman();
     if (turn() !== human) think();
   }
 
@@ -90,6 +127,8 @@
     view.rebuild();
     save();
     refresh();
+    rival.react('undo');
+    waitForHuman();
   }
 
   function humanPlay(c) {
@@ -110,6 +149,7 @@
     const r = cfg.record[cfg.level];
     $('record').textContent = r ? `此難度 ${r.w} 勝 ${r.l} 負 ${r.d} 和` : '此難度還沒有對戰紀錄';
     $('undo').disabled = over || !moves.some((_, i) => (i % 2) + 1 === human);
+    if (!over) rival.base(thinking ? 'think' : 'calm');
     view.ghost(!over && !thinking ? cursor : -1);
   }
 
@@ -290,7 +330,7 @@
       wake();
     }
     function resize() {
-      const { clientWidth: w, clientHeight: h } = canvas.parentElement;
+      const { clientWidth: w, clientHeight: h } = canvas;
       if (!w || !h) return;
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(w, h, false);
@@ -299,7 +339,7 @@
       if (moved) wake(); else reset(false);
     }
     const ro = new ResizeObserver(resize);
-    ro.observe(canvas.parentElement);
+    ro.observe(canvas);
     canvas.addEventListener('webglcontextrestored', wake);
 
     // ---- 點選 ----
@@ -390,13 +430,20 @@
     return api;
   }
 
-  let view;
+  let view, rival;
   try { view = createView(); } catch (e) {
     console.error(e);
     $('fallback').hidden = false;
-    $('view').hidden = $('camera').hidden = $('panel').hidden = true;
+    $('rival').hidden = $('view').hidden = $('camera').hidden = $('panel').hidden = true;
     return;
   }
+
+  rival = window.createRival({ canvas: $('face'), bubble: $('bubble'), calm, options: cfg });
+  // 視線跟著指標；電腦思考時改看棋盤
+  addEventListener('pointermove', (e) => {
+    const b = $('poke').getBoundingClientRect();
+    rival.look((e.clientX - b.left - b.width / 2) / 450, (b.top + b.height / 2 - e.clientY) / 450);
+  });
 
   // ---- 控制項 ----
   $('level').value = cfg.level;
@@ -404,6 +451,16 @@
   $('confirm').checked = cfg.confirm;
   $('sound').checked = cfg.sound;
   $('level').addEventListener('input', (e) => { cfg.level = +e.target.value; if (!moves.length) minLevel = cfg.level; save(); refresh(); });
+  let shown = cfg.level;
+  $('level').addEventListener('change', () => {
+    if (cfg.level !== shown) rival.react(cfg.level > shown ? 'levelUp' : 'levelDown');
+    shown = cfg.level;
+  });
+  for (const id of ['taunt', 'voice']) {
+    $(id).checked = cfg[id];
+    $(id).addEventListener('change', (e) => { cfg[id] = e.target.checked; if (!cfg[id]) { if (id === 'taunt') rival.quiet(); else rival.hush(); } save(); });
+  }
+  $('poke').addEventListener('click', () => rival.react('poke'));
   document.querySelectorAll('[name=side]').forEach((r) => r.addEventListener('change', () => {
     cfg.side = +r.value;
     // 還沒下子就立刻換邊；棋局進行中則下一局生效
@@ -438,6 +495,8 @@
   }
   view.rebuild();
   refresh();
+  rival.react(moves.length ? 'resume' : greeting());
+  waitForHuman();
   if (turn() !== human) think();
-  window.__gomoku = { screen: view.screen, state: () => ({ moves: moves.slice(), over, thinking, human }) };
+  window.__gomoku = { rival, screen: view.screen, state: () => ({ moves: moves.slice(), over, thinking, human }) };
 })();
