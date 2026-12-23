@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>立體五子棋</title>
+<meta name="description" content="在瀏覽器裡玩的 3D 五子棋，與電腦對戰，共有 10 個難度。">
+<meta name="theme-color" content="#233f73">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23dca75a'/%3E%3Ccircle cx='12' cy='13' r='8' fill='%23181818'/%3E%3Ccircle cx='21' cy='20' r='8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="五子棋棋盤。用方向鍵移動游標，按 Enter 落子。"></canvas>
+  <p id="fallback" hidden>這個瀏覽器無法啟用 WebGL，所以顯示不出 3D 棋盤。請開啟硬體加速，或換一個瀏覽器再試。</p>
+  <button id="camera" type="button">俯視</button>
+</main>
+<aside id="panel">
+  <h1>立體五子棋</h1>
+  <p id="status" role="status" aria-live="polite">輪到你了</p>
+  <div class="field">
+    <label for="level">難度 <output id="levelName" for="level"></output></label>
+    <input id="level" type="range" min="1" max="10" step="1">
+    <p id="record"></p>
+  </div>
+  <fieldset>
+    <legend>你執</legend>
+    <label><input type="radio" name="side" value="1" id="side1"><span>黑子 先手</span></label>
+    <label><input type="radio" name="side" value="2" id="side2"><span>白子 後手</span></label>
+  </fieldset>
+  <div class="actions">
+    <button id="new" type="button" class="primary">新的一局</button>
+    <button id="undo" type="button">悔棋</button>
+  </div>
+  <label class="check"><input id="confirm" type="checkbox"> 點兩次才落子</label>
+  <label class="check"><input id="sound" type="checkbox"> 音效</label>
+  <p id="help">先連成五子的人獲勝，超過五子也算，沒有禁手。拖曳可旋轉棋盤，滾輪或雙指可縮放。</p>
+</aside>
+<script src="vendor/three.bundle.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
