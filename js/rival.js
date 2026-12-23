@@ -24,6 +24,12 @@
     draw: ['bored'], undo: ['laugh', 'smug'], idle: ['bored'], levelUp: ['evil'], levelDown: ['laugh'], poke: ['angry'],
   };
 
+  // 語音的 [音調, 語速]：預設又尖又快，隨情緒起伏
+  const VOICE = {
+    smug: [1.35, 1.15], think: [1.2, 1.05], laugh: [1.8, 1.35], evil: [0.85, 1.05], bored: [1.05, 0.9],
+    shock: [2, 1.5], worry: [1.65, 1.35], angry: [1.5, 1.45], cry: [1.75, 1],
+  };
+
   function createHead(canvas, calm) {
     const T = window.THREE;
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -224,7 +230,7 @@
       if (recent.length > 14) recent.shift();
       return s;
     }
-    function speak(text) {
+    function speak(text, mood) {
       const syn = window.speechSynthesis;
       if (!options.voice || !syn || !(navigator.userActivation ? navigator.userActivation.hasBeenActive : true)) return;
       const voices = syn.getVoices().filter((v) => /^(zh|cmn)/i.test(v.lang));
@@ -232,7 +238,7 @@
       if (!voice) return; // 沒有中文語音就只顯示文字
       syn.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice; u.lang = voice.lang; u.pitch = 1.5; u.rate = 1.15;
+      u.voice = voice; u.lang = voice.lang; [u.pitch, u.rate] = VOICE[mood] || [1.4, 1.2];
       syn.speak(u);
     }
     const hush = () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); };
@@ -243,7 +249,8 @@
         if (minor && now - since < 2500) return;
         clearTimeout(timer);
         const faces = MOODS[kind];
-        if (head) head.face(faces[Math.floor(Math.random() * faces.length)]);
+        const mood = faces[Math.floor(Math.random() * faces.length)];
+        if (head) head.face(mood);
         let hold = 1800;
         if (options.taunt) {
           const text = line(kind);
@@ -252,7 +259,7 @@
           hold = 2200 + text.length * 130;
           since = now;
           if (head) head.talk(text.length * 120);
-          speak(text);
+          speak(text, mood);
         }
         timer = setTimeout(settle, hold);
       },
